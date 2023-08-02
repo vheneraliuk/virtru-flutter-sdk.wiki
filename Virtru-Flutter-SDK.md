@@ -1,4 +1,5 @@
-### Install the SDK
+# Quick Start
+## Install the SDK
 
 Just add to your `pubspec.yaml`:
 
@@ -10,7 +11,7 @@ dependencies:
       ref: main
 ```
 
-### Get an identity
+## Get an identity
 
 So Alice, who should own your sensitive data? You, obviously!
 
@@ -35,7 +36,7 @@ void main() async {
 }
 ```
 
-### Protect the sensitive data
+## Protect the sensitive data
 
 Next, **decide your encryption options.** For now, it’s the file containing your sensitive data. In the future, this could include who else should have access and under what conditions.
 
@@ -78,7 +79,7 @@ void main() async {
 }
 ```
 
-### Access the sensitive data
+## Access the sensitive data
 
 Now, let’s say you need to see your sensitive data again. Authenticate as `alice@example.com` again and you can decrypt the protected file:
 
@@ -104,7 +105,7 @@ void main() async {
 
 The decrypted file should match your original one with the sensitive data.
 
-### Access the sensitive data anywhere
+## Access the sensitive data anywhere
 
 If you inspect the generated HTML file, you still won’t find your sensitive data. It stays protected. You can send that HTML file to another machine or anywhere you want. Only you will be able to access it. But how do you do that outside of this code?
 
@@ -117,3 +118,59 @@ And if you authenticate with the same email address you used to create the HTML 
 
 ![Secure Reader](https://www.virtru.com/hubfs/Dev%20Docs/decrypt.png)
 Congrats Alice! **Your sensitive data is safe wherever it goes.**
+
+# Encryption
+Now that the Virtru SDK knows you’re Alice, you can protect your first piece of data.
+
+## Encryption Basics
+
+Before calling encrypt, you need to specify a few simple parameters.
+
+You don’t need to include your email address when encrypting. You will already have access to anything you encrypt because you authenticated. But if you want anyone else to have access (like another one of your emails, `alice@nowhere.com`), you could include them here:
+
+```dart
+  const sensitiveData = "sensitive data";
+  final params = EncryptStringParams(sensitiveData)
+    ..shareWithUsers(["alice@nowhere.com"]);
+```
+
+Call encrypt and check out the resulting file:
+
+```dart
+  final encryptResult = await client.encryptString(params);
+
+  final policyId = encryptResult.policyId;
+  final encryptedData = encryptResult.result;
+
+  print("PolicyId: $policyId");
+  print("Encrypted data: $encryptedData");
+```
+
+Here's the complete source code:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  const sensitiveData = "sensitive data";
+  final params = EncryptStringParams(sensitiveData)
+    ..shareWithUsers(["alice@nowhere.com"]);
+
+  final encryptResult = await client.encryptString(params);
+
+  final policyId = encryptResult.policyId;
+  final encryptedData = encryptResult.result;
+
+  print("PolicyId: $policyId");
+  print("Encrypted data: $encryptedData");
+
+  client.dispose();
+}
+```
+
+Now, your sensitive data is safe.
