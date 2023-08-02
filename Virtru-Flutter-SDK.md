@@ -379,3 +379,178 @@ void main() async {
 
 You can also grant access before you encrypt:
 
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final inputFile = XFile("sensitive.txt");
+  final outputFile = XFile("${inputFile.path}.tdf.html");
+  final params = EncryptFileToFileParams(inputFile, outputFile)
+    ..shareWithUsers(["bob@example.com"]);
+
+  final encryptResult = await client.encryptFile(params);
+
+  final policyId = encryptResult.policyId;
+  final protectedFile = encryptResult.result;
+
+  print("PolicyID: $policyId");
+  print("Encrypted file: ${await protectedFile.readAsString()}");
+
+  client.dispose();
+}
+```
+
+## Revoke Access
+
+Let’s say Bob leaves your circle of trust. It’d be great if he no longer had access to your sensitive data. Revoke will prevent Bob from decrypting your sensitive data:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final encryptedFile = XFile("sensitive.txt.tdf.html");
+
+  final policy = Policy();
+  policy.removeUsers(["bob@example.com"]);
+  client.updatePolicyForFile(policy, encryptedFile);
+
+  client.dispose();
+}
+```
+
+You will still have access to your sensitive data.
+
+## Revoke All Access
+
+Let’s say you landed a new job Alice. Well done! But your circle of trust becomes outdated. Rather than removing every Bob from accessing your sensitive data, you can remove everyone with revoke all:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final encryptedFile = XFile("sensitive.txt.tdf.html");
+  client.revokeFile(encryptedFile);
+
+  client.dispose();
+}
+```
+
+You will still have access to your sensitive data.
+
+## Expire Access
+
+Some things aren’t meant to last. Your landlord, Trent, shouldn’t have access to the sensitive data in your lease forever. Let’s make sure your sensitive data expires in a year when your lease does:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final encryptedFile = XFile("sensitive.txt.tdf.html");
+
+  final policy = Policy();
+  policy.setExpirationInDays(365);
+  client.updatePolicyForFile(policy, encryptedFile);
+
+  client.dispose();
+}
+```
+
+You can also expire at a specific date and time:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final encryptedFile = XFile("sensitive.txt.tdf.html");
+
+  final policy = Policy();
+  policy.setExpirationDate(DateTime.parse("2024-05-07T16:12:41Z"));
+  client.updatePolicyForFile(policy, encryptedFile);
+
+  client.dispose();
+}
+```
+
+Expiration prevents everyone else on the policy from decrypting after that time. You will still have access.
+
+Make the same expiration calls to update dates or times.
+
+If you’re feeling permissive, you can always remove expiration too:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final encryptedFile = XFile("sensitive.txt.tdf.html");
+
+  final policy = Policy();
+  policy.removeExpiration();
+  client.updatePolicyForFile(policy, encryptedFile);
+
+  client.dispose();
+}
+```
+
+## Watermark Access
+
+Trust doesn’t have to be absolute. If you want Bob to access your sensitive data, but discourage him from sharing it, you can enable watermarking:
+
+```dart
+import 'package:virtru_sdk/virtru_sdk.dart';
+
+void main() async {
+  const email = "alice@example.com";
+  const appId = "APP_ID_FROM_DASHBOARD";
+
+  final client = Client.withAppId(userId: email, appId: appId);
+
+  final encryptedFile = XFile("sensitive_image.jpg.tdf.html");
+
+  final policy = Policy();
+  policy.setWatermarkEnabled(true);
+  client.updatePolicyForFile(policy, encryptedFile);
+
+  client.dispose();
+}
+```
+
+This option only applies in Virtru’s Secure Reader, where Alice’s email address will always overlay the decrypted sensitive data.
+
+To disable watermarking:
+
+```dart
+  final encryptedFile = XFile("sensitive_image.jpg.tdf.html");
+  final policy = Policy();
+  policy.setWatermarkEnabled(false);
+  client.updatePolicyForFile(policy, encryptedFile);
+```
